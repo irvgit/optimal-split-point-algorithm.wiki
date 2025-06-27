@@ -34,54 +34,32 @@ auto optimal_dynamic_deflate_block_split_point = osp::optimal_binary_split_point
         std::input_iterator                    tp_input_iterator_t,
         std::sentinel_for<tp_input_iterator_t> tp_sentinel_iterator_t,
         typename                               tp_cost_operation_t,
-        typename                               tp_comp_operation_t  = std::less<>,
+        typename                               tp_sum_operation_t   = std::plus<>,
+        typename                               tp_comp_operation_t  = std::ranges::less,
         typename                               tp_cost_projection_t = std::identity,
+        typename                               tp_sum_projection_t  = std::identity,
         typename                               tp_comp_projection_t = std::identity
     >
     requires (
-        std::predicate<
+        binary_splitable<
+            tp_input_iterator_t,
+            tp_sentinel_iterator_t,
+            tp_cost_operation_t,
+            tp_sum_operation_t,
             tp_comp_operation_t,
-            std::invoke_result_t<
-                std::plus<>,
-                std::invoke_result_t<
-                    tp_cost_operation_t,
-                    std::invoke_result_t<
-                        tp_cost_projection_t,
-                        std::ranges::subrange<
-                            tp_input_iterator_t,
-                            tp_input_iterator_t
-                        >
-                    >
-                >,
-                std::invoke_result_t<
-                    tp_cost_operation_t,
-                    std::invoke_result_t<
-                        tp_cost_projection_t,
-                        std::ranges::subrange<
-                            tp_input_iterator_t,
-                            tp_sentinel_iterator_t
-                        >
-                    >
-                >
-            >,
-            std::invoke_result_t<
-                tp_cost_operation_t,
-                std::invoke_result_t<
-                    tp_cost_projection_t,
-                    std::ranges::subrange<
-                        tp_input_iterator_t,
-                        tp_sentinel_iterator_t
-                    >
-                >
-            >
+            tp_cost_projection_t,
+            tp_sum_projection_t,
+            tp_comp_projection_t
         >
     )
     auto constexpr operator()[[nodiscard]] (
         tp_input_iterator_t    p_first,
         tp_sentinel_iterator_t p_last,
         tp_cost_operation_t    p_cost_operation,
+        tp_sum_operation_t     p_sum_operation   = {},
         tp_comp_operation_t    p_comp_operation  = {},
         tp_cost_projection_t   p_cost_projection = {},
+        tp_sum_projection_t    p_sum_projection  = {},
         tp_comp_projection_t   p_comp_projection = {}
     )
     const
@@ -92,53 +70,31 @@ auto optimal_dynamic_deflate_block_split_point = osp::optimal_binary_split_point
     template <
         std::ranges::input_range tp_input_range_t,
         typename                 tp_cost_operation_t,
-        typename                 tp_comp_operation_t  = std::less<>,
+        typename                 tp_sum_operation_t   = std::plus<>,
+        typename                 tp_comp_operation_t  = std::ranges::less,
         typename                 tp_cost_projection_t = std::identity,
+        typename                 tp_sum_projection_t  = std::identity,
         typename                 tp_comp_projection_t = std::identity
     >
     requires (
-        std::predicate<
+        binary_splitable<
+            std::ranges::iterator_t<tp_input_range_t>,
+            std::ranges::sentinel_t<tp_input_range_t>,
+            tp_cost_operation_t,
+            tp_sum_operation_t,
             tp_comp_operation_t,
-            std::invoke_result_t<
-                std::plus<>,
-                std::invoke_result_t<
-                    tp_cost_operation_t,
-                    std::invoke_result_t<
-                        tp_cost_projection_t,
-                        std::ranges::subrange<
-                            std::ranges::iterator_t<tp_input_range_t>,
-                            std::ranges::iterator_t<tp_input_range_t>
-                        >
-                    >
-                >,
-                std::invoke_result_t<
-                    tp_cost_operation_t,
-                    std::invoke_result_t<
-                        tp_cost_projection_t,
-                        std::ranges::subrange<
-                            std::ranges::iterator_t<tp_input_range_t>,
-                            std::ranges::sentinel_t<tp_input_range_t>
-                        >
-                    >
-                >
-            >,
-            std::invoke_result_t<
-                tp_cost_operation_t,
-                std::invoke_result_t<
-                    tp_cost_projection_t,
-                    std::ranges::subrange<
-                        std::ranges::iterator_t<tp_input_range_t>,
-                        std::ranges::sentinel_t<tp_input_range_t>
-                    >
-                >
-            >
+            tp_cost_projection_t,
+            tp_sum_projection_t,
+            tp_comp_projection_t
         >
     )
     auto constexpr operator()[[nodiscard]] (
         tp_input_range_t&&   p_range,
         tp_cost_operation_t  p_cost_operation,
+        tp_sum_operation_t   p_sum_operation   = {},
         tp_comp_operation_t  p_comp_operation  = {},
         tp_cost_projection_t p_cost_projection = {},
+        tp_sum_projection_t  p_sum_projection  = {},
         tp_comp_projection_t p_comp_projection = {}
     )
     const
@@ -149,13 +105,17 @@ auto optimal_dynamic_deflate_block_split_point = osp::optimal_binary_split_point
 
 2)   **p_range**              - the range of elements to examine
 
-1,2) **tp_cost_operation_t**  - unary operation callable object that yields the subrange cost when invoked with any of the following subranges `{first, last}`, `{first, it}`, `{it, last}`
+1,2) **p_cost_operation**  - unary operation callable object that yields the subrange cost when invoked with any of the following subranges `{first, last}`, `{first, it}`, `{it, last}`
 
-1,2) **tp_comp_operation_t**  - binary predicate callable object that yields `true` if `a`(*current subrange cost*) is better than `b`(*best cost so far*), otherwise `false`.
+1,2) **p_sum_operation**   - binary operation callable object that yields the cost sum of `a`(*left subrange cost*) `b`(*right subrange cost*)
 
-1,2) **tp_cost_projection_t** - projection to apply to the subrange before invoking `p_cost_operation`
+1,2) **p_comp_operation**  - binary predicate callable object that yields `true` if `a`(*current subrange cost*) is better than `b`(*best cost so far*), otherwise `false`.
 
-1,2) **tp_comp_projection_t** - projection to apply to the invocation result of `p_cost_operation` before invoking `p_comp_operation`
+1,2) **p_cost_projection** - projection to apply to the subrange before invoking `p_cost_operation`
+
+1,2) **p_sum_projection**  - projection to apply to the subrange costs before invoking `p_sum_operation`
+
+1,2) **p_comp_projection** - projection to apply to the invocation result of `p_cost_operation` before invoking `p_comp_operation`
 
 ### Return value
 1,2) Iterator to the split point, containing one of the following values:
