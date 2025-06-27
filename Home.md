@@ -284,6 +284,7 @@ ___
 
 ### Description
 Converts an iterator defining the split point into a subrange pair defining the partition
+
 ### Parameters
 1)   **p_first, p_last** - the iterator-sentinel pair defining the range
 
