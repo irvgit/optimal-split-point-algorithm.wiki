@@ -17,12 +17,6 @@ This library is:
 - Free from any nested errors (everything is strictly restraint)
 - Free from any warnings (even with all -Wflags set).
 
-# Example
-```cpp
-auto optimally_split_dynamic_deflate_block     = osp::optimal_binary_split(lz77_tokens, calculate_dynamic_block_size);       // subrange pair
-auto optimal_dynamic_deflate_block_split_point = osp::optimal_binary_split_point(lz77_tokens, calculate_dynamic_block_size); // split point iterator
-```
-
 # Documentation
 
 ## osp::efficient_binary_split_point
